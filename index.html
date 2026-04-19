@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mon Programme Salle</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0a0d14; color: #e8e4d9; min-height: 100vh; max-width: 480px; margin: 0 auto; }
+
+  /* HOME */
+  .home { padding: 24px 16px; }
+  .home-header { text-align: center; padding: 30px 0 20px; }
+  .home-header .emoji { font-size: 48px; }
+  .home-header h1 { font-size: 22px; color: #fff; margin-top: 10px; font-weight: 800; }
+  .home-header p { font-size: 13px; color: #5a6580; margin-top: 6px; }
+  .week-label { font-size: 11px; letter-spacing: 3px; color: #f59e0b; text-transform: uppercase; text-align: center; margin: 24px 0 12px; font-weight: 700; }
+  .day-card { background: #12182b; border: 1.5px solid #1e2745; border-radius: 16px; padding: 18px; margin-bottom: 12px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 16px; }
+  .day-card:active { transform: scale(0.98); background: #1a2235; }
+  .day-card.active-day { border-color: #22c55e; background: #22c55e0f; }
+  .day-card.rest { opacity: 0.4; cursor: default; }
+  .day-dot { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .day-dot.green { background: #22c55e20; border: 2px solid #22c55e; }
+  .day-dot.rest-dot { background: #1e2745; border: 2px solid #2a3550; }
+  .day-info h3 { font-size: 15px; font-weight: 700; color: #fff; }
+  .day-info p { font-size: 12px; color: #5a6580; margin-top: 3px; }
+  .day-arrow { margin-left: auto; color: #5a6580; font-size: 18px; }
+
+  /* SESSION */
+  .session { display: none; flex-direction: column; min-height: 100vh; }
+  .session.active { display: flex; }
+  .session-header { background: #12182b; border-bottom: 1px solid #1e2745; padding: 16px; position: sticky; top: 0; z-index: 10; }
+  .session-header-top { display: flex; align-items: center; gap: 12px; }
+  .back-btn { background: #1e2745; border: none; color: #8090a8; border-radius: 10px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .session-title { flex: 1; }
+  .session-title .day-tag { font-size: 10px; letter-spacing: 2px; color: #22c55e; text-transform: uppercase; font-weight: 700; }
+  .session-title h2 { font-size: 16px; color: #fff; font-weight: 700; margin-top: 2px; }
+  .progress-bar-wrap { margin-top: 12px; background: #1e2745; border-radius: 10px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 10px; transition: width 0.4s ease; }
+  .progress-text { font-size: 11px; color: #5a6580; margin-top: 6px; text-align: right; }
+
+  /* EXERCISE VIEW */
+  .exercise-view { flex: 1; overflow-y: auto; padding: 16px; }
+  .ex-number { font-size: 11px; letter-spacing: 2px; color: #5a6580; text-transform: uppercase; margin-bottom: 6px; }
+  .ex-name { font-size: 20px; font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 10px; }
+  .ex-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .badge-machine { background: #60a5fa20; color: #60a5fa; border: 1px solid #60a5fa40; }
+  .badge-epaule { background: #f59e0b20; color: #f59e0b; border: 1px solid #f59e0b40; }
+  .badge-genou { background: #60a5fa20; color: #60a5fa; border: 1px solid #60a5fa40; }
+  .badge-muscle { background: #1e2745; color: #8090a8; border: 1px solid #2a3550; }
+
+  .sets-display { display: flex; gap: 10px; margin-bottom: 16px; }
+  .set-box { flex: 1; background: #12182b; border: 1.5px solid #22c55e40; border-radius: 12px; padding: 12px; text-align: center; }
+  .set-box .set-val { font-size: 26px; font-weight: 800; color: #22c55e; }
+  .set-box .set-lbl { font-size: 11px; color: #5a6580; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .illus-box { background: #0a0d14; border: 1px solid #1e2745; border-radius: 14px; padding: 8px; margin-bottom: 16px; height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .illus-box svg { width: 100%; height: 100%; }
+
+  .section-title { font-size: 11px; letter-spacing: 2px; color: #5a6580; text-transform: uppercase; font-weight: 700; margin-bottom: 10px; }
+
+  .steps-list { margin-bottom: 16px; }
+  .step-item { display: flex; gap: 12px; padding: 10px 12px; background: #12182b; border-radius: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .step-num { width: 22px; height: 22px; background: #22c55e; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #0a0d14; flex-shrink: 0; margin-top: 1px; }
+  .step-text { font-size: 13px; color: #c8d0e0; line-height: 1.5; }
+
+  .conseil-box { background: #22c55e0f; border: 1px solid #22c55e30; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+  .conseil-box .conseil-title { font-size: 11px; color: #22c55e; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px; }
+  .conseil-box p { font-size: 13px; color: #b0c0a8; line-height: 1.5; }
+
+  .warning-box { background: #f59e0b0f; border: 1px solid #f59e0b30; border-radius: 12px; padding: 12px 14px; margin-bottom: 20px; }
+  .warning-box .w-title { font-size: 11px; color: #f59e0b; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px; }
+  .warning-box p { font-size: 13px; color: #c0a870; line-height: 1.5; }
+
+  /* NAV BUTTONS */
+  .nav-buttons { position: sticky; bottom: 0; background: #0a0d14; border-top: 1px solid #1e2745; padding: 14px 16px; display: flex; gap: 10px; }
+  .btn-prev { background: #12182b; border: 1.5px solid #1e2745; color: #8090a8; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 700; cursor: pointer; flex: 1; font-family: inherit; }
+  .btn-next { background: #22c55e; border: none; color: #0a0d14; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; flex: 2; font-family: inherit; transition: background 0.15s; }
+  .btn-next:active { background: #16a34a; }
+  .btn-done { background: #f59e0b; border: none; color: #0a0d14; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; flex: 2; font-family: inherit; }
+
+  /* DONE SCREEN */
+  .done-screen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 32px 20px; text-align: center; }
+  .done-screen.active { display: flex; }
+  .done-emoji { font-size: 72px; margin-bottom: 16px; }
+  .done-screen h2 { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+  .done-screen p { font-size: 15px; color: #5a6580; line-height: 1.6; margin-bottom: 32px; }
+  .btn-home { background: #22c55e; border: none; color: #0a0d14; border-radius: 14px; padding: 16px 32px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ HOME ═══ -->
+<div class="home" id="home">
+  <div class="home-header">
+    <div class="emoji">💪</div>
+    <h1>Mon Programme Salle</h1>
+    <p>Semaines 1 & 2 — Remise en route</p>
+  </div>
+
+  <div class="week-label">Semaine en cours</div>
+
+  <div class="day-card active-day" onclick="startSession('lundi')">
+    <div class="day-dot green">🏋️</div>
+    <div class="day-info">
+      <h3>Lundi</h3>
+      <p>Pectoraux · Épaules · Triceps · 5 exercices</p>
+    </div>
+    <div class="day-arrow">›</div>
+  </div>
+
+  <div class="day-card" onclick="startSession('mardi')">
+    <div class="day-dot green">🏋️</div>
+    <div class="day-info">
+      <h3>Mardi</h3>
+      <p>Dos · Biceps · 5 exercices</p>
+    </div>
+    <div class="day-arrow">›</div>
+  </div>
+
+  <div class="day-card rest">
+    <div class="day-dot rest-dot">😴</div>
+    <div class="day-info">
+      <h3>Mercredi</h3>
+      <p>Repos & récupération</p>
+    </div>
+  </div>
+
+  <div class="day-card" onclick="startSession('jeudi')">
+    <div class="day-dot green">🏋️</div>
+    <div class="day-info">
+      <h3>Jeudi</h3>
+      <p>Jambes · Gainage · 7 exercices</p>
+    </div>
+    <div class="day-arrow">›</div>
+  </div>
+
+  <div class="day-card rest">
+    <div class="day-dot rest-dot">😴</div>
+    <div class="day-info">
+      <h3>Vendredi</h3>
+      <p>Repos & récupération</p>
+    </div>
+  </div>
+
+  <div class="day-card" onclick="startSession('samedi')">
+    <div class="day-dot green">🏋️</div>
+    <div class="day-info">
+      <h3>Samedi</h3>
+      <p>Full body · Zones fragiles · 6 exercices</p>
+    </div>
+    <div class="day-arrow">›</div>
+  </div>
+
+  <div class="day-card rest">
+    <div class="day-dot rest-dot">😴</div>
+    <div class="day-info">
+      <h3>Dimanche</h3>
+      <p>Repos & récupération</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SESSION ═══ -->
+<div class="session" id="session">
+  <div class="session-header">
+    <div class="session-header-top">
+      <button class="back-btn" onclick="goHome()">‹</button>
+      <div class="session-title">
+        <div class="day-tag" id="session-day-tag"></div>
+        <h2 id="session-title"></h2>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="progress-text"></div>
+  </div>
+
+  <div class="exercise-view" id="exercise-view"></div>
+
+  <div class="nav-buttons">
+    <button class="btn-prev" id="btn-prev" onclick="prevEx()">‹ Précédent</button>
+    <button class="btn-next" id="btn-next" onclick="nextEx()">Suivant ›</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ DONE ═══ -->
+<div class="done-screen" id="done-screen">
+  <div class="done-emoji">🎉</div>
+  <h2>Séance terminée !</h2>
+  <p>Excellent travail.<br>Récupère bien, bois de l'eau<br>et reviens plus fort.</p>
+  <button class="btn-home" onclick="goHome()">Retour à l'accueil</button>
+</div>
+
+<script>
+// ─── DONNÉES EXERCICES ────────────────────────────────────────────────────────
+const exercices = {
+
+  "developpé-halteres": {
+    nom: "Développé Couché Haltères",
+    sousTitre: "Prise neutre — paumes face à face",
+    machine: false, zone: "epaule",
+    muscles: ["Pectoraux", "Triceps", "Épaules"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="100" width="140" height="12" rx="4" fill="#475569"/>
+      <rect x="35" y="112" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="155" y="112" width="10" height="30" rx="3" fill="#334155"/>
+      <circle cx="55" cy="88" r="11" fill="#fde68a"/>
+      <rect x="65" y="85" width="80" height="17" rx="6" fill="#fbbf24"/>
+      <line x1="75" y1="88" x2="62" y2="62" stroke="#fde68a" strokeWidth="6" strokeLinecap="round"/>
+      <line x1="135" y1="88" x2="148" y2="62" strokeWidth="6" stroke="#fde68a" strokeLinecap="round"/>
+      <rect x="53" y="50" width="8" height="22" rx="3" fill="#64748b"/>
+      <rect x="140" y="50" width="8" height="22" rx="3" fill="#64748b"/>
+      <text x="20" y="48" fill="#22c55e" font-size="9" font-family="monospace">Prise neutre ✓</text>
+      <text x="20" y="60" fill="#22c55e" font-size="9" font-family="monospace">paumes face à face</text>
+      <path d="M62 62 L75 88" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,2" fill="none"/>
+      <path d="M140 62 L135 88" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,2" fill="none"/>
+      <text x="88" y="145" fill="#94a3b8" font-size="9" text-anchor="middle">Coudes à 45° — jamais à 90°</text>
+    </svg>`,
+    etapes: [
+      "Allonge-toi sur le banc plat, pieds bien à plat au sol",
+      "Prends les haltères avec les paumes qui se font face (verticaux)",
+      "Descends lentement vers la poitrine, coudes à 45° du corps",
+      "Pousse vers le haut en expirant, haltères se rapprochent légèrement",
+      "Ne verrouille pas les coudes en haut — garde une légère flexion"
+    ],
+    conseil: "La prise neutre (paumes face à face) protège ton épaule fragile. Ne change pas cette prise.",
+    warning: "Si douleur à l'épaule : réduis l'amplitude. Ne descends pas sous la ligne de poitrine."
+  },
+
+  "ecarté-machine": {
+    nom: "Écarté Pectoraux Machine",
+    sousTitre: "Butterfly / Pec deck",
+    machine: true, zone: null,
+    muscles: ["Pectoraux (intérieur)", "Épaules antérieures"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="75" y="110" width="50" height="10" rx="3" fill="#475569"/>
+      <rect x="75" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="115" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="50" y="40" width="8" height="80" rx="3" fill="#334155"/>
+      <rect x="142" y="40" width="8" height="80" rx="3" fill="#334155"/>
+      <rect x="45" y="70" width="20" height="8" rx="3" fill="#64748b"/>
+      <rect x="135" y="70" width="20" height="8" rx="3" fill="#64748b"/>
+      <circle cx="100" cy="62" r="12" fill="#fde68a"/>
+      <rect x="88" y="74" width="24" height="30" rx="5" fill="#fbbf24"/>
+      <line x1="88" y1="82" x2="58" y2="76" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="112" y1="82" x2="142" y2="76" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <path d="M58 76 Q100 95 142 76" stroke="#22c55e" stroke-width="1.5" fill="none" stroke-dasharray="4,3"/>
+      <text x="100" y="105" fill="#22c55e" font-size="8" text-anchor="middle">Fermer lentement</text>
+      <text x="100" y="145" fill="#94a3b8" font-size="9" text-anchor="middle">Contrôle la descente — ne pas claquer</text>
+    </svg>`,
+    etapes: [
+      "Règle le siège : poignées à hauteur de poitrine, coudes légèrement fléchis",
+      "Dos bien calé contre le dossier tout au long du mouvement",
+      "Ferme les bras devant toi en expirant, contracte les pectoraux 1 seconde",
+      "Reviens lentement en inspirant — ne laisse pas les bras partir trop loin en arrière",
+      "Amplitude confortable : arrête si tu sens une tension dans l'épaule"
+    ],
+    conseil: "Concentre-toi sur la contraction des pectoraux à la fermeture — pas sur la charge.",
+    warning: null
+  },
+
+  "developpé-epaules-machine": {
+    nom: "Développé Épaules Machine",
+    sousTitre: "Amplitude réduite — zone fragile",
+    machine: true, zone: "epaule",
+    muscles: ["Deltoïdes", "Triceps", "Trapèzes"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="70" y="110" width="60" height="10" rx="3" fill="#475569"/>
+      <rect x="70" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="120" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="55" y="50" width="8" height="70" rx="3" fill="#334155"/>
+      <rect x="137" y="50" width="8" height="70" rx="3" fill="#334155"/>
+      <rect x="55" y="75" width="20" height="8" rx="3" fill="#64748b"/>
+      <rect x="125" y="75" width="20" height="8" rx="3" fill="#64748b"/>
+      <circle cx="100" cy="72" r="11" fill="#fde68a"/>
+      <rect x="89" y="83" width="22" height="28" rx="5" fill="#fbbf24"/>
+      <line x1="89" y1="92" x2="68" y2="78" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="111" y1="92" x2="132" y2="78" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="62" y1="62" x2="138" y2="62" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="100" y="57" fill="#f59e0b" font-size="8" text-anchor="middle">⚠ limite — niveau oreilles</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Dos calé · pas de cambrure</text>
+    </svg>`,
+    etapes: [
+      "Règle le siège : poignées à hauteur des épaules, coudes à 90° au départ",
+      "Dos bien calé contre le dossier — ne cambre pas les lombaires",
+      "Pousse vers le haut de façon lente et contrôlée en expirant",
+      "Arrête AVANT que les bras soient complètement tendus (80% de l'extension)",
+      "Ne monte pas au-dessus des oreilles si tu ressens une douleur"
+    ],
+    conseil: "Commence léger — l'épaule a besoin de s'habituer progressivement. La technique prime sur la charge.",
+    warning: "Douleur à l'épaule = tu réduis l'amplitude immédiatement. Ne pousse jamais à travers la douleur."
+  },
+
+  "face-pull": {
+    nom: "Face Pull Poulie",
+    sousTitre: "Rééducation rotateurs épaule — priorité absolue",
+    machine: true, zone: "epaule",
+    muscles: ["Rotateurs externes épaule", "Deltoïde postérieur", "Rhomboïdes"],
+    sets: "3", reps: "15",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="155" y="10" width="35" height="100" rx="5" fill="#334155"/>
+      <circle cx="172" cy="28" r="7" fill="#475569"/>
+      <line x1="172" y1="35" x2="115" y2="70" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="115" y1="70" x2="108" y2="80" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="115" y1="70" x2="122" y2="80" stroke="#94a3b8" stroke-width="2"/>
+      <ellipse cx="106" cy="83" rx="6" ry="4" fill="#64748b"/>
+      <ellipse cx="124" cy="83" rx="6" ry="4" fill="#64748b"/>
+      <circle cx="70" cy="45" r="12" fill="#fde68a"/>
+      <rect x="58" y="57" width="24" height="30" rx="5" fill="#fbbf24"/>
+      <line x1="58" y1="87" x2="54" y2="125" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="82" y1="87" x2="86" y2="125" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="82" y1="65" x2="100" y2="55" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="82" y1="72" x2="100" y2="62" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="100" y1="55" x2="108" y2="83" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="100" y1="62" x2="115" y2="83" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <text x="90" y="45" fill="#22c55e" font-size="8">coudes hauts ✓</text>
+      <rect x="5" y="10" width="85" height="40" rx="6" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
+      <text x="47" y="25" fill="#60a5fa" font-size="8" text-anchor="middle">🛡 RÉÉDUCATION</text>
+      <text x="47" y="38" fill="#94a3b8" font-size="8" text-anchor="middle">rotateurs épaule</text>
+      <text x="100" y="148" fill="#f59e0b" font-size="9" text-anchor="middle">⚠ Charge très légère : 3 à 5 kg max</text>
+    </svg>`,
+    etapes: [
+      "Règle la poulie à hauteur des yeux — attache la corde double",
+      "Recule de 2 pas, saisit la corde à deux mains",
+      "Tire vers ton visage, coudes qui MONTENT à hauteur des épaules",
+      "En fin de mouvement : paumes vers le plafond, contracte l'arrière des épaules",
+      "Reviens lentement, bras quasi-tendus — répète sans à-coups"
+    ],
+    conseil: "C'est l'exercice le plus important pour ton épaule. Ne le rate jamais. 3 à 5 kg maximum — la technique prime.",
+    warning: null
+  },
+
+  "extensions-triceps": {
+    nom: "Extensions Triceps Poulie",
+    sousTitre: "Corde ou barre droite",
+    machine: true, zone: null,
+    muscles: ["Triceps"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="155" y="5" width="35" height="120" rx="5" fill="#334155"/>
+      <circle cx="172" cy="20" r="7" fill="#475569"/>
+      <line x1="172" y1="27" x2="115" y2="75" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="115" y1="75" x2="108" y2="90" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="115" y1="75" x2="122" y2="90" stroke="#94a3b8" stroke-width="2"/>
+      <ellipse cx="106" cy="93" rx="6" ry="4" fill="#64748b"/>
+      <ellipse cx="124" cy="93" rx="6" ry="4" fill="#64748b"/>
+      <circle cx="80" cy="38" r="13" fill="#fde68a"/>
+      <rect x="68" y="51" width="24" height="35" rx="5" fill="#fbbf24"/>
+      <line x1="68" y1="86" x2="65" y2="130" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="92" y1="86" x2="95" y2="130" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="80" y1="65" x2="85" y2="78" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="80" y1="65" x2="75" y2="78" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="85" y1="78" x2="110" y2="93" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="75" y1="78" x2="106" y2="93" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="82" cy="78" r="5" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="30" y="80" fill="#f59e0b" font-size="8">coudes fixes</text>
+      <text x="30" y="90" fill="#f59e0b" font-size="8">près du corps</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Pousser vers le bas — expirer en poussant</text>
+    </svg>`,
+    etapes: [
+      "Place-toi face à la poulie haute, un pied légèrement devant l'autre",
+      "Saisit la corde ou la barre, coudes fléchis à 90° au départ",
+      "Coudes FIXES contre le corps — ne les écarte pas pendant l'exercice",
+      "Pousse vers le bas jusqu'à extension quasi-complète, expire",
+      "Remonte lentement en 3 secondes — coudes toujours fixes"
+    ],
+    conseil: "Avec la corde : tourne les poignets vers l'extérieur en bas pour mieux contracter le triceps.",
+    warning: null
+  },
+
+  "tirage-horizontal": {
+    nom: "Tirage Horizontal Machine",
+    sousTitre: "Dos droit — omoplates actives",
+    machine: true, zone: null,
+    muscles: ["Grand dorsal", "Rhomboïdes", "Biceps"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="155" y="20" width="35" height="100" rx="5" fill="#334155"/>
+      <circle cx="172" cy="40" r="8" fill="#475569"/>
+      <line x1="172" y1="48" x2="100" y2="85" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="83" y="80" width="20" height="8" rx="3" fill="#64748b"/>
+      <rect x="10" y="100" width="80" height="10" rx="3" fill="#475569"/>
+      <rect x="10" y="110" width="10" height="35" rx="3" fill="#334155"/>
+      <rect x="80" y="110" width="10" height="35" rx="3" fill="#334155"/>
+      <rect x="60" y="95" width="25" height="8" rx="3" fill="#334155"/>
+      <circle cx="55" cy="68" r="10" fill="#fde68a"/>
+      <rect x="44" y="78" width="22" height="28" rx="5" fill="#fbbf24"/>
+      <line x1="66" y1="85" x2="83" y2="82" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="50" y1="106" x2="50" y2="135" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="60" y1="106" x2="60" y2="135" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <path d="M90 82 L72 82" stroke="#22c55e" stroke-width="2" marker-end="url(#a1)" fill="none"/>
+      <defs><marker id="a1" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#22c55e"/></marker></defs>
+      <line x1="44" y1="78" x2="44" y2="106" stroke="#22c55e" stroke-width="1" stroke-dasharray="3,2"/>
+      <text x="18" y="92" fill="#22c55e" font-size="8">dos droit</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Serrer les omoplates en fin de mouvement</text>
+    </svg>`,
+    etapes: [
+      "Assieds-toi, pieds bien à plat sur les repose-pieds",
+      "Saisit la poignée — prise neutre (paumes face à face) ou prise large",
+      "Dos DROIT dès le départ — ne t'affaisse pas, ne te balance pas",
+      "Tire vers le nombril, coudes près du corps, serre les omoplates 1 seconde",
+      "Reviens lentement sans arrondir le dos — mouvement lent et contrôlé"
+    ],
+    conseil: "Imagine que tu veux casser une noix entre tes omoplates à chaque répétition.",
+    warning: null
+  },
+
+  "tirage-vertical": {
+    nom: "Tirage Vertical Poulie Haute",
+    sousTitre: "Prise large — vers la clavicule",
+    machine: true, zone: "epaule",
+    muscles: ["Grand dorsal", "Biceps", "Rhomboïdes"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="80" y="5" width="40" height="12" rx="3" fill="#334155"/>
+      <circle cx="100" cy="11" r="6" fill="#475569"/>
+      <rect x="55" y="17" width="90" height="7" rx="3" fill="#64748b"/>
+      <line x1="100" y1="24" x2="100" y2="75" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="60" y="120" width="80" height="10" rx="3" fill="#475569"/>
+      <rect x="60" y="130" width="10" height="25" rx="3" fill="#334155"/>
+      <rect x="130" y="130" width="10" height="25" rx="3" fill="#334155"/>
+      <rect x="55" y="110" width="90" height="12" rx="4" fill="#334155"/>
+      <circle cx="100" cy="75" r="12" fill="#fde68a"/>
+      <rect x="87" y="87" width="26" height="30" rx="5" fill="#fbbf24"/>
+      <line x1="87" y1="93" x2="65" y2="24" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="113" y1="93" x2="135" y2="24" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="93" y1="117" x2="90" y2="145" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="107" y1="117" x2="110" y2="145" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <text x="5" y="88" fill="#f59e0b" font-size="8">épaules</text>
+      <text x="5" y="98" fill="#f59e0b" font-size="8">basses ⬇</text>
+      <text x="112" y="82" fill="#22c55e" font-size="8">→ vers</text>
+      <text x="112" y="92" fill="#22c55e" font-size="8">clavicule</text>
+      <text x="100" y="148" fill="#f59e0b" font-size="9" text-anchor="middle">⚠ JAMAIS derrière la nuque</text>
+    </svg>`,
+    etapes: [
+      "Assieds-toi, cale tes cuisses sous le rembourrage",
+      "Saisit la barre avec une prise large (mains à 1,5× largeur d'épaules)",
+      "Penche légèrement le buste en arrière (10-15°) — pas plus",
+      "Tire la barre vers la CLAVICULE, épaules basses, coudes vers le bas",
+      "Reviens lentement, bras quasi-tendus — contrôle la montée"
+    ],
+    conseil: "Épaules basses et actives tout au long. Ne laisse pas les épaules monter vers les oreilles.",
+    warning: "JAMAIS derrière la nuque — vers la clavicule uniquement. Protège ton épaule."
+  },
+
+  "rowing-haltere": {
+    nom: "Rowing Haltère 1 Bras",
+    sousTitre: "Appui sur banc — dos plat",
+    machine: false, zone: null,
+    muscles: ["Grand dorsal", "Rhomboïdes", "Biceps"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="85" width="75" height="12" rx="4" fill="#475569"/>
+      <rect x="20" y="97" width="10" height="35" rx="3" fill="#334155"/>
+      <rect x="85" y="97" width="10" height="35" rx="3" fill="#334155"/>
+      <circle cx="45" cy="57" r="11" fill="#fde68a"/>
+      <line x1="35" y1="68" x2="30" y2="90" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="29" cy="91" rx="8" ry="5" fill="#fde68a"/>
+      <rect x="35" y="65" width="55" height="16" rx="5" fill="#fbbf24"/>
+      <line x1="85" y1="80" x2="88" y2="130" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="90" y1="80" x2="92" y2="130" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="88" y1="73" x2="120" y2="90" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <rect x="120" y="84" width="14" height="8" rx="2" fill="#64748b"/>
+      <rect x="126" y="78" width="6" height="20" rx="2" fill="#94a3b8"/>
+      <defs><marker id="a2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#22c55e"/></marker></defs>
+      <path d="M130 88 L100 73" stroke="#22c55e" stroke-width="2" marker-end="url(#a2)" fill="none"/>
+      <text x="100" y="98" fill="#22c55e" font-size="8">vers la hanche</text>
+      <line x1="35" y1="65" x2="90" y2="65" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="35" y="60" fill="#22c55e" font-size="8">dos plat ✓</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Tire vers la hanche — pas vers l'épaule</text>
+    </svg>`,
+    etapes: [
+      "Pose le genou et la main du même côté sur le banc",
+      "L'autre pied au sol, légèrement en arrière pour la stabilité",
+      "Dos PLAT et parallèle au sol — horizontal comme une table",
+      "Tire l'haltère vers ta HANCHE (pas l'épaule), coude dépasse la ligne du dos",
+      "Redescends lentement, bras presque tendu — ne lâche pas le contrôle"
+    ],
+    conseil: "Imagine un tiroir que tu tires vers ta hanche. Serre l'omoplate à chaque répétition.",
+    warning: null
+  },
+
+  "curl-biceps": {
+    nom: "Curl Biceps Haltères",
+    sousTitre: "Coudes fixes — mouvement lent",
+    machine: false, zone: null,
+    muscles: ["Biceps", "Avant-bras"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="32" r="14" fill="#fde68a"/>
+      <rect x="86" y="46" width="28" height="35" rx="6" fill="#fbbf24"/>
+      <line x1="86" y1="81" x2="82" y2="125" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="114" y1="81" x2="118" y2="125" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="86" y1="62" x2="72" y2="100" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="70" cy="106" rx="8" ry="5" fill="#94a3b8"/>
+      <line x1="114" y1="62" x2="118" y2="72" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="118" y1="72" x2="128" y2="57" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="132" cy="54" rx="8" ry="5" fill="#94a3b8"/>
+      <ellipse cx="120" cy="65" rx="7" ry="5" fill="none" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="133" y="69" fill="#22c55e" font-size="8">biceps</text>
+      <circle cx="86" cy="72" r="5" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="45" y="75" fill="#f59e0b" font-size="8">coude fixe</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">2s monter · 3s descendre</text>
+    </svg>`,
+    etapes: [
+      "Debout, pieds à largeur d'épaules, haltères dans chaque main",
+      "Paumes vers l'avant, bras le long du corps au départ",
+      "Plie les coudes pour monter l'haltère — COUDES FIXES contre le corps",
+      "Contracte le biceps en haut, tiens 1 seconde",
+      "Redescends EN 3 SECONDES — la descente lente est la clé de l'efficacité"
+    ],
+    conseil: "Ne te balance pas pour aider. Si tu dois te balancer, la charge est trop lourde.",
+    warning: null
+  },
+
+  "curl-marteau": {
+    nom: "Curl Marteau Haltères",
+    sousTitre: "Prise neutre — pouce vers le haut",
+    machine: false, zone: null,
+    muscles: ["Biceps brachial", "Brachioradial", "Avant-bras"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="32" r="14" fill="#fde68a"/>
+      <rect x="86" y="46" width="28" height="35" rx="6" fill="#fbbf24"/>
+      <line x1="86" y1="81" x2="82" y2="125" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="114" y1="81" x2="118" y2="125" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="86" y1="62" x2="72" y2="100" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <rect x="63" y="100" width="6" height="18" rx="2" fill="#64748b"/>
+      <line x1="114" y1="62" x2="118" y2="72" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="118" y1="72" x2="122" y2="52" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <rect x="118" y="44" width="6" height="18" rx="2" fill="#64748b"/>
+      <text x="100" y="115" fill="#22c55e" font-size="9" text-anchor="middle">Pouce vers le haut</text>
+      <text x="100" y="128" fill="#22c55e" font-size="9" text-anchor="middle">haltère vertical ✓</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Complète le travail du curl classique</text>
+    </svg>`,
+    etapes: [
+      "Même position que le curl biceps — debout, pieds stables",
+      "Prise NEUTRE cette fois : pouce vers le haut, haltère vertical",
+      "Monte l'haltère en gardant le pouce vers le haut tout au long",
+      "Coudes toujours fixes contre le corps — pas d'élan",
+      "Descends lentement en 3 secondes"
+    ],
+    conseil: "Cet exercice complète le curl classique en travaillant différemment le biceps et les avant-bras.",
+    warning: null
+  },
+
+  "leg-press": {
+    nom: "Leg Press",
+    sousTitre: "Presse à cuisses — amplitude contrôlée",
+    machine: true, zone: "genou",
+    muscles: ["Quadriceps", "Fessiers", "Ischio-jambiers"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="90" width="60" height="12" rx="4" fill="#475569"/>
+      <rect x="10" y="102" width="12" height="40" rx="3" fill="#334155"/>
+      <rect x="58" y="102" width="12" height="40" rx="3" fill="#334155"/>
+      <rect x="6" y="50" width="14" height="45" rx="4" fill="#475569"/>
+      <rect x="110" y="40" width="80" height="12" rx="4" fill="#64748b"/>
+      <rect x="185" y="52" width="8" height="80" rx="3" fill="#475569"/>
+      <rect x="108" y="52" width="8" height="80" rx="3" fill="#475569"/>
+      <line x1="70" y1="60" x2="190" y2="60" stroke="#94a3b8" stroke-width="3"/>
+      <line x1="70" y1="90" x2="190" y2="90" stroke="#94a3b8" stroke-width="3"/>
+      <rect x="188" y="48" width="8" height="16" rx="2" fill="#22c55e"/>
+      <rect x="197" y="48" width="8" height="16" rx="2" fill="#22c55e"/>
+      <ellipse cx="35" cy="80" rx="12" ry="14" fill="#fbbf24"/>
+      <circle cx="35" cy="58" r="10" fill="#fde68a"/>
+      <line x1="40" y1="92" x2="95" y2="65" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="30" y1="92" x2="85" y2="65" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="100" cy="63" rx="10" ry="5" fill="#fde68a"/>
+      <ellipse cx="88" cy="63" rx="10" ry="5" fill="#fde68a"/>
+      <text x="60" y="83" fill="#22c55e" font-size="9">90°</text>
+      <circle cx="95" cy="64" r="8" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,2"/>
+      <text x="100" y="148" fill="#f59e0b" font-size="9" text-anchor="middle">⚠ Ne verrouille JAMAIS les genoux</text>
+    </svg>`,
+    etapes: [
+      "Assieds-toi, dos bien calé contre le dossier, ne te décolle pas",
+      "Pieds à largeur d'épaules sur la plateforme, orteils légèrement vers l'extérieur",
+      "Règle le siège : genoux à environ 90° en position basse",
+      "Déverrouille les sécurités latérales — pousse la plateforme vers le haut",
+      "NE verrouille PAS les genoux en haut — redescends lentement à 90°"
+    ],
+    conseil: "Commence à 20-25 kg. Si l'amplitude provoque une douleur au genou, réduis la descente.",
+    warning: "Ne verrouille jamais complètement les genoux en extension. Garde toujours une légère flexion."
+  },
+
+  "leg-extension": {
+    nom: "Leg Extension Machine",
+    sousTitre: "Renforcement stabilisateurs du genou",
+    machine: true, zone: "genou",
+    muscles: ["Quadriceps — protège le genou"],
+    sets: "3", reps: "15",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="65" width="70" height="14" rx="4" fill="#475569"/>
+      <rect x="10" y="79" width="12" height="60" rx="3" fill="#334155"/>
+      <rect x="68" y="79" width="12" height="60" rx="3" fill="#334155"/>
+      <rect x="6" y="50" width="14" height="20" rx="3" fill="#475569"/>
+      <line x1="35" y1="73" x2="35" y2="120" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+      <rect x="22" y="108" width="30" height="10" rx="4" fill="#22c55e"/>
+      <circle cx="55" cy="38" r="11" fill="#fde68a"/>
+      <rect x="44" y="49" width="22" height="22" rx="5" fill="#fbbf24"/>
+      <line x1="44" y1="64" x2="20" y2="70" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+      <line x1="20" y1="70" x2="22" y2="108" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="32" cy="70" rx="12" ry="5" fill="none" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="0" y="58" fill="#22c55e" font-size="7">quadri-</text>
+      <text x="0" y="67" fill="#22c55e" font-size="7">ceps</text>
+      <circle cx="20" cy="70" r="6" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+      <text x="80" y="110" fill="#22c55e" font-size="8">Stabilise</text>
+      <text x="80" y="122" fill="#22c55e" font-size="8">le genou ✓</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Lent et contrôlé — contraction 1s en haut</text>
+    </svg>`,
+    etapes: [
+      "Assieds-toi, dos calé, coussin sur le BAS du tibia (juste au-dessus cheville)",
+      "L'axe de rotation de la machine doit être aligné avec ton genou",
+      "Commence TRÈS léger — c'est un exercice de rééducation, pas de force",
+      "Étends les jambes lentement, contracte les quadriceps 1 seconde en haut",
+      "Redescends EN 3 SECONDES — la descente lente est la plus importante"
+    ],
+    conseil: "Priorité absolue pour ton genou. Ce muscle fort = genou protégé. Ne le néglige jamais.",
+    warning: null
+  },
+
+  "leg-curl": {
+    nom: "Leg Curl Machine",
+    sousTitre: "Ischio-jambiers — soutien du genou",
+    machine: true, zone: "genou",
+    muscles: ["Ischio-jambiers — stabilisateurs du genou"],
+    sets: "3", reps: "15",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="80" width="150" height="14" rx="5" fill="#475569"/>
+      <rect x="20" y="94" width="10" height="50" rx="3" fill="#334155"/>
+      <rect x="160" y="94" width="10" height="50" rx="3" fill="#334155"/>
+      <rect x="130" y="68" width="30" height="14" rx="4" fill="#22c55e"/>
+      <line x1="145" y1="82" x2="145" y2="94" stroke="#64748b" stroke-width="5"/>
+      <circle cx="35" cy="68" r="10" fill="#fde68a"/>
+      <rect x="45" y="64" width="80" height="18" rx="6" fill="#fbbf24"/>
+      <line x1="125" y1="72" x2="150" y2="72" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+      <line x1="150" y1="72" x2="148" y2="45" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="148" cy="68" rx="16" ry="8" fill="none" stroke="#22c55e" stroke-width="2"/>
+      <text x="100" y="55" fill="#22c55e" font-size="8" text-anchor="middle">ischio-jambiers</text>
+      <circle cx="150" cy="72" r="6" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+      <text x="100" y="148" fill="#22c55e" font-size="9" text-anchor="middle">⬆ Protège et soutient le genou</text>
+    </svg>`,
+    etapes: [
+      "Allonge-toi FACE VERS LE BAS sur la machine",
+      "Règle le coussin sur le bas du mollet, juste au-dessus du talon",
+      "Hanche bien à plat — ne soulève pas les fesses pendant l'exercice",
+      "Plie les genoux pour ramener les talons vers les fessiers, expire",
+      "Redescends LENTEMENT en 3 secondes — contrôle total de la descente"
+    ],
+    conseil: "Avec le leg extension, ce duo est la clé pour protéger et rééduquer ton genou. Indispensable.",
+    warning: null
+  },
+
+  "adducteur": {
+    nom: "Adducteur Machine",
+    sousTitre: "Face interne des cuisses",
+    machine: true, zone: null,
+    muscles: ["Adducteurs — intérieur cuisse"],
+    sets: "3", reps: "15",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="65" y="110" width="70" height="10" rx="3" fill="#475569"/>
+      <rect x="65" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="125" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="50" y="60" width="100" height="55" rx="8" fill="#334155"/>
+      <circle cx="100" cy="48" r="13" fill="#fde68a"/>
+      <rect x="87" y="61" width="26" height="30" rx="5" fill="#fbbf24"/>
+      <line x1="87" y1="88" x2="68" y2="108" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+      <line x1="113" y1="88" x2="132" y2="108" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="68" cy="110" rx="12" ry="6" fill="#fde68a"/>
+      <ellipse cx="132" cy="110" rx="12" ry="6" fill="#fde68a"/>
+      <path d="M68 110 Q100 100 132 110" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="4,3"/>
+      <text x="100" y="97" fill="#22c55e" font-size="8" text-anchor="middle">Fermer les jambes</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Contraction 1s · redescente lente</text>
+    </svg>`,
+    etapes: [
+      "Assieds-toi, dos calé contre le dossier",
+      "Place les coussinets contre l'intérieur de tes genoux/cuisses",
+      "Règle l'écartement de départ à ce qui est confortable pour toi",
+      "Ferme les jambes lentement en expirant, contracte 1 seconde",
+      "Reviens lentement à la position ouverte — contrôle la résistance"
+    ],
+    conseil: "Renforce le soutien latéral du genou. Charge légère, mouvement lent.",
+    warning: null
+  },
+
+  "abducteur": {
+    nom: "Abducteur Machine",
+    sousTitre: "Face externe des cuisses — fessiers",
+    machine: true, zone: null,
+    muscles: ["Abducteurs — extérieur cuisse", "Fessier moyen"],
+    sets: "3", reps: "15",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="65" y="110" width="70" height="10" rx="3" fill="#475569"/>
+      <rect x="65" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="125" y="120" width="10" height="30" rx="3" fill="#334155"/>
+      <rect x="50" y="60" width="100" height="55" rx="8" fill="#334155"/>
+      <circle cx="100" cy="48" r="13" fill="#fde68a"/>
+      <rect x="87" y="61" width="26" height="30" rx="5" fill="#fbbf24"/>
+      <line x1="87" y1="88" x2="55" y2="115" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+      <line x1="113" y1="88" x2="145" y2="115" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="55" cy="117" rx="12" ry="6" fill="#fde68a"/>
+      <ellipse cx="145" cy="117" rx="12" ry="6" fill="#fde68a"/>
+      <path d="M55 117 Q100 130 145 117" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="4,3"/>
+      <text x="100" y="142" fill="#22c55e" font-size="8" text-anchor="middle">Ouvrir les jambes vers l'extérieur</text>
+      <text x="100" y="155" fill="#94a3b8" font-size="8" text-anchor="middle">Contraction 1s · contrôle la fermeture</text>
+    </svg>`,
+    etapes: [
+      "Assieds-toi, dos calé, coussinets contre l'extérieur des genoux",
+      "Jambes légèrement fermées au départ (position de tension)",
+      "Ouvre les jambes vers l'extérieur en expirant, contracte 1 seconde",
+      "Reviens lentement à la position fermée — résiste à la fermeture",
+      "Mouvement lent et contrôlé — pas d'à-coups"
+    ],
+    conseil: "Renforce le fessier moyen et la stabilité latérale du genou. Essentiel pour ton profil.",
+    warning: null
+  },
+
+  "squat-gobelet": {
+    nom: "Squat Gobelet",
+    sousTitre: "Haltère devant — buste droit",
+    machine: false, zone: "genou",
+    muscles: ["Quadriceps", "Fessiers", "Ischio-jambiers"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <text x="35" y="12" fill="#94a3b8" font-size="9" text-anchor="middle">DÉPART</text>
+      <circle cx="35" cy="28" r="11" fill="#fde68a"/>
+      <rect x="25" y="44" width="20" height="8" rx="3" fill="#64748b"/>
+      <rect x="28" y="52" width="14" height="25" rx="4" fill="#fbbf24"/>
+      <line x1="28" y1="77" x2="22" y2="110" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="42" y1="77" x2="48" y2="110" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="22" y1="110" x2="18" y2="135" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="48" y1="110" x2="52" y2="135" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <path d="M65 80 L90 80" stroke="#22c55e" stroke-width="2" marker-end="url(#a3)" fill="none"/>
+      <defs><marker id="a3" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#22c55e"/></marker></defs>
+      <text x="68" y="75" fill="#22c55e" font-size="8">descendre</text>
+      <text x="145" y="12" fill="#94a3b8" font-size="9" text-anchor="middle">DESCENTE</text>
+      <circle cx="145" cy="42" r="11" fill="#fde68a"/>
+      <rect x="135" y="55" width="20" height="8" rx="3" fill="#64748b"/>
+      <rect x="138" y="63" width="14" height="20" rx="4" fill="#fbbf24"/>
+      <rect x="133" y="83" width="24" height="20" rx="5" fill="#fbbf24"/>
+      <line x1="138" y1="103" x2="118" y2="120" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="158" y1="103" x2="175" y2="120" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="118" y1="120" x2="115" y2="145" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="175" y1="120" x2="178" y2="145" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <text x="120" y="118" fill="#22c55e" font-size="9">90°</text>
+      <text x="100" y="155" fill="#f59e0b" font-size="8" text-anchor="middle">Genoux dans l'axe des orteils</text>
+    </svg>`,
+    etapes: [
+      "Tiens un haltère léger à deux mains contre ta poitrine (comme un gobelet)",
+      "Pieds à largeur d'épaules, orteils pointés légèrement vers l'extérieur (30°)",
+      "Inspire, engage le ventre, descends en pliant les genoux",
+      "Genoux dans l'axe des orteils — ne les laisse pas rentrer vers l'intérieur",
+      "Remonte en poussant dans les talons, expire en montant"
+    ],
+    conseil: "L'haltère devant t'aide à garder le buste droit automatiquement. C'est tout l'avantage du gobelet.",
+    warning: "Si douleur au genou : réduis l'amplitude de descente. Ne descends que jusqu'au confort."
+  },
+
+  "gainage": {
+    nom: "Gainage Planche",
+    sousTitre: "Version genoux au sol pour débuter",
+    machine: false, zone: null,
+    muscles: ["Abdominaux", "Transverse", "Lombaires"],
+    sets: "3", reps: "30 secondes",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="130" width="200" height="30" fill="#1e293b"/>
+      <line x1="0" y1="130" x2="200" y2="130" stroke="#475569" stroke-width="2"/>
+      <rect x="20" y="125" width="160" height="8" rx="3" fill="#334155"/>
+      <line x1="50" y1="105" x2="140" y2="90" stroke="#fbbf24" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="44" cy="102" r="12" fill="#fde68a"/>
+      <line x1="55" y1="108" x2="55" y2="128" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <line x1="80" y1="103" x2="80" y2="125" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="130" cy="115" rx="10" ry="7" fill="#fde68a"/>
+      <ellipse cx="148" cy="120" rx="10" ry="7" fill="#fde68a"/>
+      <line x1="44" y1="100" x2="148" y2="117" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="85" y="95" fill="#22c55e" font-size="8">alignement ✓</text>
+      <text x="75" y="112" fill="#f59e0b" font-size="8">ventre rentré</text>
+      <rect x="10" y="10" width="80" height="35" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="50" y="25" fill="#22c55e" font-size="9" text-anchor="middle" font-family="monospace">OBJECTIF</text>
+      <text x="50" y="40" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">30 sec</text>
+      <text x="100" y="148" fill="#94a3b8" font-size="9" text-anchor="middle">Débutant : genoux · Avancé : pieds</text>
+    </svg>`,
+    etapes: [
+      "Avant-bras au sol, coudes directement sous les épaules",
+      "Corps en ligne droite de la tête aux genoux (version débutant : genoux au sol)",
+      "RENTRE le ventre vers la colonne — ne laisse pas le ventre pendre",
+      "Regarde le sol à 30 cm devant toi — nuque dans l'axe du corps",
+      "Respire normalement — tiens 30 secondes sans retenir le souffle"
+    ],
+    conseil: "Qualité > durée. 20 secondes bien faites valent mieux que 60 secondes avachies.",
+    warning: null
+  },
+
+  "rdl": {
+    nom: "Romanian Deadlift (RDL)",
+    sousTitre: "Haltères — hanches vers l'arrière",
+    machine: false, zone: null,
+    muscles: ["Ischio-jambiers", "Fessiers", "Lombaires"],
+    sets: "3", reps: "12",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <text x="40" y="12" fill="#94a3b8" font-size="9" text-anchor="middle">DÉPART</text>
+      <circle cx="40" cy="28" r="10" fill="#fde68a"/>
+      <rect x="30" y="38" width="20" height="28" rx="5" fill="#fbbf24"/>
+      <line x1="30" y1="66" x2="24" y2="100" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="50" y1="66" x2="56" y2="100" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <line x1="24" y1="100" x2="22" y2="130" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="56" y1="100" x2="58" y2="130" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+      <rect x="16" y="90" width="10" height="20" rx="2" fill="#64748b"/>
+      <rect x="54" y="90" width="10" height="20" rx="2" fill="#64748b"/>
+      <path d="M75 80 L100 80" stroke="#22c55e" stroke-width="2" marker-end="url(#a4)" fill="none"/>
+      <defs><marker id="a4" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#22c55e"/></marker></defs>
+      <text x="73" y="75" fill="#22c55e" font-size="8">pencher</text>
+      <text x="155" y="12" fill="#94a3b8" font-size="9" text-anchor="middle">BAS</text>
+      <circle cx="175" cy="55" r="10" fill="#fde68a"/>
+      <rect x="125" y="63" width="50" height="16" rx="5" fill="#fbbf24"/>
+      <ellipse cx="128" cy="71" rx="10" ry="12" fill="#fbbf24"/>
+      <line x1="122" y1="80" x2="118" y2="130" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <line x1="134" y1="80" x2="138" y2="130" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/>
+      <rect x="160" y="79" width="10" height="20" rx="2" fill="#64748b"/>
+      <rect x="108" y="79" width="10" height="20" rx="2" fill="#64748b"/>
+      <line x1="128" y1="63" x2="175" y2="50" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="138" y="52" fill="#22c55e" font-size="8">dos neutre ✓</text>
+      <text x="100" y="148" fill="#f59e0b" font-size="9" text-anchor="middle">Hanches vers l'ARRIÈRE — pas vers le bas</text>
+    </svg>`,
+    etapes: [
+      "Debout, haltères devant toi, pieds à largeur de hanches",
+      "Micro-flexion des genoux — légèrement fléchis, pas droits",
+      "Pousse les hanches vers l'ARRIÈRE (comme si tu voulais toucher un mur derrière toi)",
+      "Laisse les haltères descendre le long des jambes, dos NEUTRE tout du long",
+      "Descends jusqu'à sentir l'étirement dans les ischio-jambiers, remonte en contractant les fessiers"
+    ],
+    conseil: "Ce n'est PAS un squat. Les genoux restent quasi-fixes. C'est le mouvement des hanches qui fait tout.",
+    warning: null
+  },
+
+  "mountain-climbers": {
+    nom: "Mountain Climbers (Lents)",
+    sousTitre: "Gainage dynamique — mouvement contrôlé",
+    machine: false, zone: null,
+    muscles: ["Abdominaux", "Transverse", "Fléchisseurs hanches"],
+    sets: "3", reps: "20 (10 par jambe)",
+    illustration: `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="148" width="200" height="12" fill="#1e293b"/>
+      <line x1="0" y1="148" x2="200" y2="148" stroke="#475569" stroke-width="2"/>
+      <circle cx="30" cy="62" r="12" fill="#fde68a"/>
+      <line x1="42" y1="68" x2="80" y2="68" stroke="#fbbf24" stroke-width="10" stroke-linecap="round"/>
+      <line x1="80" y1="68" x2="82" y2="68" stroke="#fbbf24" stroke-width="10" stroke-linecap="round"/>
+      <line x1="40" y1="68" x2="38" y2="90" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <line x1="65" y1="68" x2="63" y2="92" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <line x1="80" y1="68" x2="170" y2="68" stroke="#fbbf24" stroke-width="10" stroke-linecap="round"/>
+      <line x1="170" y1="68" x2="172" y2="148" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <line x1="155" y1="68" x2="140" y2="118" stroke="#fde68a" stroke-width="7" stroke-linecap="round"/>
+      <line x1="140" y1="118" x2="138" y2="148" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="63" y1="92" x2="90" y2="68" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <circle cx="90" cy="68" r="5" fill="#22c55e" opacity="0.6"/>
+      <text x="88" y="58" fill="#22c55e" font-size="8">genou vers</text>
+      <text x="88" y="48" fill="#22c55e" font-size="8">la poitrine</text>
+      <line x1="30" y1="62" x2="172" y2="62" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2"/>
+      <text x="100" y="155" fill="#94a3b8" font-size="8" text-anchor="middle">Hanches basses · dos plat · lent</text>
+    </svg>`,
+    etapes: [
+      "Position de pompe : mains sous les épaules, corps en ligne droite",
+      "Hanches BASSES — ni trop hautes, ni trop basses",
+      "Ramène un genou vers la poitrine LENTEMENT (3 secondes)",
+      "Reviens à la position de départ, enchaîne avec l'autre jambe",
+      "20 répétitions au total (10 par jambe) — lent et contrôlé"
+    ],
+    conseil: "LENT = efficace. Ce n'est pas une course. Contrôle la position du dos à chaque rep.",
+    warning: null
+  }
+};
+
+// ─── SÉANCES ──────────────────────────────────────────────────────────────────
+const seances = {
+  lundi: {
+    tag: "Lundi", titre: "Pectoraux · Épaules · Triceps",
+    exercices: ["developpé-halteres","ecarté-machine","developpé-epaules-machine","face-pull","extensions-triceps"]
+  },
+  mardi: {
+    tag: "Mardi", titre: "Dos · Biceps",
+    exercices: ["tirage-horizontal","tirage-vertical","rowing-haltere","curl-biceps","curl-marteau"]
+  },
+  jeudi: {
+    tag: "Jeudi", titre: "Jambes · Gainage",
+    exercices: ["leg-press","leg-extension","leg-curl","adducteur","abducteur","squat-gobelet","gainage"]
+  },
+  samedi: {
+    tag: "Samedi", titre: "Full Body · Zones Fragiles",
+    exercices: ["rdl","developpé-halteres","tirage-horizontal","leg-press","face-pull","mountain-climbers"]
+  }
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let currentSession = null;
+let currentIndex = 0;
+
+function startSession(jour) {
+  currentSession = seances[jour];
+  currentIndex = 0;
+  document.getElementById('home').style.display = 'none';
+  document.getElementById('session').style.display = 'flex';
+  document.getElementById('session').classList.add('active');
+  document.getElementById('done-screen').style.display = 'none';
+  document.getElementById('session-day-tag').textContent = currentSession.tag;
+  document.getElementById('session-title').textContent = currentSession.titre;
+  renderExercise();
+}
+
+function goHome() {
+  document.getElementById('home').style.display = 'block';
+  document.getElementById('session').style.display = 'none';
+  document.getElementById('session').classList.remove('active');
+  document.getElementById('done-screen').style.display = 'none';
+  document.getElementById('done-screen').classList.remove('active');
+}
+
+function renderExercise() {
+  const total = currentSession.exercices.length;
+  const exId = currentSession.exercices[currentIndex];
+  const ex = exercices[exId];
+  const pct = ((currentIndex + 1) / total * 100).toFixed(0);
+
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `Exercice ${currentIndex + 1} sur ${total}`;
+
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  btnPrev.style.display = currentIndex === 0 ? 'none' : 'block';
+  btnNext.textContent = currentIndex === total - 1 ? 'Terminer la séance ✓' : 'Suivant ›';
+  btnNext.className = currentIndex === total - 1 ? 'btn-done' : 'btn-next';
+
+  let badgesHTML = '';
+  if (ex.machine) badgesHTML += `<span class="badge badge-machine">🔧 Machine</span>`;
+  if (ex.zone === 'epaule') badgesHTML += `<span class="badge badge-epaule">⚠ Zone épaule</span>`;
+  if (ex.zone === 'genou') badgesHTML += `<span class="badge badge-genou">⚠ Zone genou</span>`;
+  ex.muscles.forEach(m => { badgesHTML += `<span class="badge badge-muscle">${m}</span>`; });
+
+  let stepsHTML = ex.etapes.map((e, i) => `
+    <div class="step-item">
+      <div class="step-num">${i+1}</div>
+      <div class="step-text">${e}</div>
+    </div>`).join('');
+
+  let warningHTML = ex.warning ? `
+    <div class="warning-box">
+      <div class="w-title">⚠ ATTENTION</div>
+      <p>${ex.warning}</p>
+    </div>` : '';
+
+  document.getElementById('exercise-view').innerHTML = `
+    <div class="ex-number">Exercice ${currentIndex + 1} / ${total}</div>
+    <div class="ex-name">${ex.nom}</div>
+    <div style="font-size:13px;color:#5a6580;margin-bottom:12px;">${ex.sousTitre}</div>
+    <div class="ex-badges">${badgesHTML}</div>
+    <div class="sets-display">
+      <div class="set-box"><div class="set-val">${ex.sets}</div><div class="set-lbl">Séries</div></div>
+      <div class="set-box"><div class="set-val">${ex.reps}</div><div class="set-lbl">Reps</div></div>
+    </div>
+    <div class="illus-box">${ex.illustration}</div>
+    <div class="section-title">Comment faire</div>
+    <div class="steps-list">${stepsHTML}</div>
+    <div class="conseil-box">
+      <div class="conseil-title">💡 CONSEIL COACH</div>
+      <p>${ex.conseil}</p>
+    </div>
+    ${warningHTML}
+  `;
+  document.getElementById('exercise-view').scrollTop = 0;
+}
+
+function nextEx() {
+  const total = currentSession.exercices.length;
+  if (currentIndex < total - 1) {
+    currentIndex++;
+    renderExercise();
+  } else {
+    document.getElementById('session').style.display = 'none';
+    document.getElementById('session').classList.remove('active');
+    document.getElementById('done-screen').style.display = 'flex';
+    document.getElementById('done-screen').classList.add('active');
+  }
+}
+
+function prevEx() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    renderExercise();
+  }
+}
+</script>
+</body>
+</html>
